@@ -1,0 +1,49 @@
+name: Publish blog to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: '1.11.10'
+      - name: Check that frozen results match notebook sources
+        shell: bash
+        run: |
+          while IFS= read -r -d '' notebook; do
+            results="_freeze/${notebook%.ipynb}/execute-results/html.json"
+            # Quarto hashes the notebook text with LF line endings.
+            source_hash=$(sed 's/\r$//' "$notebook" | md5sum | cut -d ' ' -f 1)
+            if [[ ! -s "$results" ]] || ! jq -e --arg hash "$source_hash" '.hash == $hash' "$results" >/dev/null; then
+              echo "::error file=$notebook::Frozen results are missing or stale. Render this notebook locally and commit its _freeze results."
+              exit 1
+            fi
+          done < <(git ls-files -z -- 'posts/*.ipynb')
+      - run: quarto render
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

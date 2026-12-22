@@ -1,0 +1,22 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - "posts/**/*.ipynb"
+
+website:
+  title: "cstudent"
+  site-url: https://kolindrafter.github.io/cstudent/
+  repo-url: https://github.com/kolindrafter/cstudent
+  navbar:
+    left:
+      - href: index.qmd
+        text: Статьи
+
+lang: ru
+
+format:
+  html:
+    theme: cosmo
+    code-copy: true

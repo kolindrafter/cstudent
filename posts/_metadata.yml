@@ -1,0 +1,6 @@
+execute:
+  enabled: true
+  freeze: auto
+  echo: true
+
+toc: true
